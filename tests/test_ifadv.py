@@ -1,5 +1,5 @@
 import pytest
-from pyannote.core import Annotation, Segment
+from pyannote.core import Annotation, Segment, Timeline
 
 from der import score
 from ifadv import read_textgrid
@@ -27,7 +27,7 @@ TEXTGRID = '''File type = "ooTextFile short"
 ""
 6
 10
-"ggg"
+"ggg."
 "IntervalTier"
 "spreker2"
 0
@@ -64,7 +64,7 @@ def test_overlap_counts_towards_der():
     hypothesis[Segment(4, 5)] = "B"
     hypothesis[Segment(9, 10)] = "B"
 
-    result = score(reference, hypothesis, duration=10)
+    result = score(reference, hypothesis, Timeline([Segment(0, 10)]))
     assert result["total"] == pytest.approx(6)
     assert result["missed detection"] == pytest.approx(1)
     assert result["false alarm"] == pytest.approx(1)

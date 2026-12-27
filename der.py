@@ -4,9 +4,7 @@ import argparse
 import os
 from pathlib import Path
 
-import soundfile
-from pyannote.core import Segment, Timeline
-from pyannote.database.util import load_rttm
+from pyannote.database.util import load_rttm, load_uem
 from pyannote.metrics.diarization import DiarizationErrorRate
 
 DATA = Path("data/ifadv")
@@ -23,9 +21,8 @@ def diarize(wav, model, num_speakers=None):
     return pipeline(wav, num_speakers=num_speakers).speaker_diarization
 
 
-def score(reference, hypothesis, duration):
+def score(reference, hypothesis, uem):
     """No collar, overlapping speech included."""
-    uem = Timeline([Segment(0, duration)])
     return DiarizationErrorRate(collar=0, skip_overlap=False)(reference, hypothesis, uem=uem, detailed=True)
 
 
@@ -37,19 +34,19 @@ if __name__ == "__main__":
     parser.add_argument("--rttm", type=Path, help="score this file instead of running a model")
     args = parser.parse_args()
 
-    wav = DATA / f"{args.dialogue}.wav"
     reference = load_rttm(DATA / f"{args.dialogue}.rttm")[args.dialogue]
+    uem = load_uem(DATA / f"{args.dialogue}.uem")[args.dialogue]
     if args.rttm:
         hypothesis = load_rttm(args.rttm)[args.dialogue]
     else:
-        hypothesis = diarize(wav, args.model, args.num_speakers)
+        hypothesis = diarize(DATA / f"{args.dialogue}.wav", args.model, args.num_speakers)
         hypothesis.uri = args.dialogue
         out = Path("results") / args.model.split("/")[-1] / f"{args.dialogue}.rttm"
         out.parent.mkdir(parents=True, exist_ok=True)
         with open(out, "w") as f:
             hypothesis.write_rttm(f)
 
-    result = score(reference, hypothesis, soundfile.info(wav).duration)
+    result = score(reference, hypothesis, uem)
     print(f"{args.dialogue}  DER {result['diarization error rate']:.1%}")
     for part in ("missed detection", "false alarm", "confusion"):
         print(f"  {part:<17} {result[part] / result['total']:6.1%}")

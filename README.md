@@ -23,6 +23,7 @@ $$\text{DER} = \frac{\text{missed} + \text{false alarm} + \text{confusion}}{\tex
 - No collar around turn boundaries, and overlapping speech counts. This gives higher numbers than papers that use a 0.25 s collar.
 - The two microphone channels are mixed to mono.
 - Utterances with only `ggg` (laughter, coughing) are not speech. `xxx` (unintelligible) is.
+- The transcripts of DVA2C and DVA12S start 6 s into the audio. Those seconds are not scored.
 - Turns come from the utterance boundaries in the transcripts, so short pauses inside an utterance count as speech.
 
 ## Tests

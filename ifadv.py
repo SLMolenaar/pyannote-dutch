@@ -1,4 +1,4 @@
-"""Download IFADV dialogues and convert them to 16 kHz mono wav + RTTM."""
+"""Download IFADV dialogues and convert them to 16 kHz mono wav, RTTM and UEM."""
 
 import argparse
 import re
@@ -10,10 +10,11 @@ from pyannote.core import Annotation, Segment
 
 URL = "https://www.fon.hum.uva.nl/IFA-SpokenLanguageCorpora/IFADVcorpus"
 DATA = Path("data/ifadv")
+DURATION = 900  # every recording is cut to exactly 15 minutes
 
 # Some dialogues ship several versions of the same transcript. Corr files replace
-# the ORIGINAL ones. For DVA2C and DVA12S the unshifted transcript is about 6 s
-# out of sync with the audio.
+# the ORIGINAL ones. For DVA2C and DVA12S the unshifted transcript is 6 s out of
+# sync with the audio.
 TRANSCRIPTS = {
     "DVA1A": "DVA1A_15min_3rd_pass",
     "DVA2C": "DVA2C_15min_3rd_passShift6.04511",
@@ -46,8 +47,8 @@ def read_textgrid(text, uri):
         if speaker not in ("spreker1", "spreker2"):
             continue
         for start, end, words in re.findall(r'([\d.]+)\s+([\d.]+)\s+"((?:[^"]|"")*)"', tier):
-            # ggg is laughter, coughing etc. without words
-            if set(words.split()) - {"ggg"}:
+            # ggg is laughter, coughing etc. without words, often written as "ggg."
+            if re.search(r"\w", words.replace("ggg", "")):
                 annotation[Segment(float(start), float(end)), speaker] = speaker
     # consecutive utterances of one speaker touch each other, support() joins them
     return annotation.support()
@@ -72,10 +73,14 @@ def prepare(dialogue):
         ["ffmpeg", "-v", "error", "-y", "-i", flac, "-ac", "1", "-ar", "16000", DATA / f"{dialogue}.wav"],
         check=True,
     )
-    # only ASCII matters here, accented letters in the transcript are never used
-    annotation = read_textgrid(transcript.read_text(encoding="latin-1"), dialogue)
+    text = transcript.read_text(encoding="latin-1")
+    annotation = read_textgrid(text, dialogue)
     with open(DATA / f"{dialogue}.rttm", "w") as f:
         annotation.write_rttm(f)
+
+    # shifted transcripts say nothing about the first 6 s, so leave those out of the scoring
+    end = float(re.search(r"([\d.]+)\s+<exists>", text)[1])
+    (DATA / f"{dialogue}.uem").write_text(f"{dialogue} 1 {end - DURATION:.3f} {DURATION}\n")
     print(f"{dialogue}: {annotation.get_timeline().duration():.0f} s of speech in {len(annotation)} turns")
 
 
