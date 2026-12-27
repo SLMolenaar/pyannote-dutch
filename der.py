@@ -8,9 +8,10 @@ from pyannote.database.util import load_rttm, load_uem
 from pyannote.metrics.diarization import DiarizationErrorRate
 
 DATA = Path("data/ifadv")
+MODEL = "pyannote/speaker-diarization-community-1"
 
 
-def diarize(wav, model, num_speakers=None):
+def load_pipeline(model):
     # slow import, not needed for scoring an existing rttm
     import torch
     from pyannote.audio import Pipeline
@@ -18,7 +19,39 @@ def diarize(wav, model, num_speakers=None):
     pipeline = Pipeline.from_pretrained(model, token=os.environ.get("HF_TOKEN"))
     if torch.cuda.is_available():
         pipeline.to(torch.device("cuda"))
-    return pipeline(wav, num_speakers=num_speakers).speaker_diarization
+    embed_chunks_once(pipeline)
+    return pipeline
+
+
+def embed_chunks_once(pipeline):
+    """pyannote runs the embedding network on the same audio chunk once per local speaker.
+
+    Running it once with all speaker masks gives the same embeddings in a third of the time.
+    """
+    speakers = len(pipeline._segmentation.model.specifications.classes)
+    pipeline.embedding_batch_size = 4 * speakers
+    model = pipeline._embedding.model_
+    forward = model.forward
+
+    def forward_once(waveforms, weights=None):
+        if weights is None:
+            return forward(waveforms)
+        return forward(waveforms[::speakers], weights=weights.unflatten(0, (-1, speakers))).flatten(0, 1)
+
+    model.forward = forward_once
+
+
+def results_dir(model, num_speakers=None):
+    name = model.split("/")[-1]
+    return Path("results") / (f"{name}-{num_speakers}spk" if num_speakers else name)
+
+
+def diarize(pipeline, dialogue, out, num_speakers=None):
+    hypothesis = pipeline(DATA / f"{dialogue}.wav", num_speakers=num_speakers).speaker_diarization
+    hypothesis.uri = dialogue
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w") as f:
+        hypothesis.write_rttm(f)
 
 
 def score(reference, hypothesis, uem, margin=0):
@@ -27,28 +60,27 @@ def score(reference, hypothesis, uem, margin=0):
     return DiarizationErrorRate(collar=2 * margin, skip_overlap=False)(reference, hypothesis, uem=uem, detailed=True)
 
 
+def score_dialogue(dialogue, rttm, margin=0):
+    reference = load_rttm(DATA / f"{dialogue}.rttm")[dialogue]
+    uem = load_uem(DATA / f"{dialogue}.uem")[dialogue]
+    return score(reference, load_rttm(rttm)[dialogue], uem, margin)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dialogue", help="e.g. DVA13U")
-    parser.add_argument("--model", default="pyannote/speaker-diarization-community-1")
+    parser.add_argument("--model", default=MODEL)
     parser.add_argument("--num-speakers", type=int)
     parser.add_argument("--rttm", type=Path, help="score this file instead of running a model")
     args = parser.parse_args()
 
-    reference = load_rttm(DATA / f"{args.dialogue}.rttm")[args.dialogue]
-    uem = load_uem(DATA / f"{args.dialogue}.uem")[args.dialogue]
-    if args.rttm:
-        hypothesis = load_rttm(args.rttm)[args.dialogue]
-    else:
-        hypothesis = diarize(DATA / f"{args.dialogue}.wav", args.model, args.num_speakers)
-        hypothesis.uri = args.dialogue
-        out = Path("results") / args.model.split("/")[-1] / f"{args.dialogue}.rttm"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        with open(out, "w") as f:
-            hypothesis.write_rttm(f)
+    rttm = args.rttm
+    if not rttm:
+        rttm = results_dir(args.model, args.num_speakers) / f"{args.dialogue}.rttm"
+        diarize(load_pipeline(args.model), args.dialogue, rttm, args.num_speakers)
 
-    strict = score(reference, hypothesis, uem)
-    lenient = score(reference, hypothesis, uem, margin=0.25)
+    strict = score_dialogue(args.dialogue, rttm)
+    lenient = score_dialogue(args.dialogue, rttm, margin=0.25)
     print(f"{args.dialogue:<18} strict  0.25 s margin")
     for part in ("missed detection", "false alarm", "confusion"):
         print(f"{part:<18} {strict[part] / strict['total']:6.1%}  {lenient[part] / lenient['total']:13.1%}")

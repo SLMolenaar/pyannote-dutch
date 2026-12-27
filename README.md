@@ -14,7 +14,14 @@ uv run ifadv.py DVA13U    # about 60 MB, leave out the name to get all 20
 uv run der.py DVA13U
 ```
 
-Give the number of speakers with `--num-speakers 2`, or score an existing file with `--rttm file.rttm`.
+All 20 dialogues, about 2 minutes each on a 4-core CPU:
+
+```bash
+uv run ifadv.py
+uv run benchmark.py
+```
+
+Give the number of speakers with `--num-speakers 2`, or score an existing file with `der.py DVA13U --rttm file.rttm`.
 
 ## Scoring
 

@@ -5,6 +5,7 @@ description = "Measuring and improving pyannote speaker diarization on Dutch con
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "numpy",
     "pyannote.audio>=4.0",
     "pyannote.metrics>=4.0",
 ]
