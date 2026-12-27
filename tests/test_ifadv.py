@@ -69,3 +69,13 @@ def test_overlap_counts_towards_der():
     assert result["missed detection"] == pytest.approx(1)
     assert result["false alarm"] == pytest.approx(1)
     assert result["diarization error rate"] == pytest.approx(2 / 6)
+
+
+def test_margin_ignores_small_boundary_errors():
+    reference, hypothesis = Annotation(uri="x"), Annotation(uri="x")
+    reference[Segment(1, 4)] = "spreker1"
+    hypothesis[Segment(0.8, 4.2)] = "A"
+    uem = Timeline([Segment(0, 10)])
+
+    assert score(reference, hypothesis, uem)["false alarm"] == pytest.approx(0.4)
+    assert score(reference, hypothesis, uem, margin=0.25)["false alarm"] == pytest.approx(0)

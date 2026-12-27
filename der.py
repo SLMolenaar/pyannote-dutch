@@ -21,9 +21,10 @@ def diarize(wav, model, num_speakers=None):
     return pipeline(wav, num_speakers=num_speakers).speaker_diarization
 
 
-def score(reference, hypothesis, uem):
-    """No collar, overlapping speech included."""
-    return DiarizationErrorRate(collar=0, skip_overlap=False)(reference, hypothesis, uem=uem, detailed=True)
+def score(reference, hypothesis, uem, margin=0):
+    """Overlapping speech is included, margin is in seconds on each side of a turn boundary."""
+    # pyannote.metrics takes the total width of the collar
+    return DiarizationErrorRate(collar=2 * margin, skip_overlap=False)(reference, hypothesis, uem=uem, detailed=True)
 
 
 if __name__ == "__main__":
@@ -46,7 +47,9 @@ if __name__ == "__main__":
         with open(out, "w") as f:
             hypothesis.write_rttm(f)
 
-    result = score(reference, hypothesis, uem)
-    print(f"{args.dialogue}  DER {result['diarization error rate']:.1%}")
+    strict = score(reference, hypothesis, uem)
+    lenient = score(reference, hypothesis, uem, margin=0.25)
+    print(f"{args.dialogue:<18} strict  0.25 s margin")
     for part in ("missed detection", "false alarm", "confusion"):
-        print(f"  {part:<17} {result[part] / result['total']:6.1%}")
+        print(f"{part:<18} {strict[part] / strict['total']:6.1%}  {lenient[part] / lenient['total']:13.1%}")
+    print(f"{'DER':<18} {strict['diarization error rate']:6.1%}  {lenient['diarization error rate']:13.1%}")

@@ -20,7 +20,8 @@ Give the number of speakers with `--num-speakers 2`, or score an existing file w
 
 $$\text{DER} = \frac{\text{missed} + \text{false alarm} + \text{confusion}}{\text{total speech}}$$
 
-- No collar around turn boundaries, and overlapping speech counts. This gives higher numbers than papers that use a 0.25 s collar.
+- Every result has two scores: strict, and with a margin of 0.25 s on each side of a turn boundary that is not scored. Overlapping speech counts in both.
+- The strict score is sensitive to annotation style. IFADV ends a turn at pauses of a few tenths of a second, pyannote often runs straight through them, and that counts as false alarm.
 - The two microphone channels are mixed to mono.
 - Utterances with only `ggg` (laughter, coughing) are not speech. `xxx` (unintelligible) is.
 - The transcripts of DVA2C and DVA12S start 6 s into the audio. Those seconds are not scored.
