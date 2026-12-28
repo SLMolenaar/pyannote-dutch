@@ -4,6 +4,17 @@ How well does [pyannote](https://github.com/pyannote/pyannote-audio) tell speake
 
 The first step is measuring. The test set is [IFADV](https://www.fon.hum.uva.nl/IFA-SpokenLanguageCorpora/IFADVcorpus/): 20 spontaneous dialogues of 15 minutes, transcribed by hand, from the University of Amsterdam. IFADV is only used for testing, never for training.
 
+## Results
+
+All 20 dialogues, pooled. The interval is a 95% bootstrap over dialogues.
+
+| Model | Scoring | Missed | False alarm | Confusion | DER | 95% interval |
+|---|---|---|---|---|---|---|
+| community-1 | strict | 4.4% | 15.3% | 3.5% | 23.2% | 21.3-25.2% |
+| community-1 | 0.25 s margin | 1.3% | 5.0% | 2.4% | 8.7% | 7.5-10.0% |
+
+Two thirds of the strict false alarm is in pauses of up to 1 s. community-1 finds two speakers in every dialogue, so `--num-speakers 2` gives the same result. Per dialogue the DER with margin runs from 4.9% (DVA3E) to 15.7% (DVA19AG), and the worst ones are mostly speaker confusion.
+
 ## Usage
 
 You need [uv](https://docs.astral.sh/uv/) and ffmpeg. The pyannote model is gated: accept the conditions on its [model page](https://huggingface.co/pyannote/speaker-diarization-community-1) and create a Hugging Face token.
