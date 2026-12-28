@@ -12,8 +12,12 @@ All 20 dialogues, pooled. The interval is a 95% bootstrap over dialogues.
 |---|---|---|---|---|---|---|
 | community-1 | strict | 4.4% | 15.3% | 3.5% | 23.2% | 21.3-25.2% |
 | community-1 | 0.25 s margin | 1.3% | 5.0% | 2.4% | 8.7% | 7.5-10.0% |
+| Sortformer v2.1 | strict | 9.6% | 2.1% | 1.6% | 13.3% | 11.7-15.8% |
+| Sortformer v2.1 | 0.25 s margin | 3.1% | 0.4% | 1.6% | 5.1% | 3.2-7.9% |
 
-Two thirds of the strict false alarm is in pauses of up to 1 s. community-1 finds two speakers in every dialogue, so `--num-speakers 2` gives the same result. Per dialogue the DER with margin runs from 4.9% (DVA3E) to 15.7% (DVA19AG), and the worst ones are mostly speaker confusion.
+Sortformer beats community-1 on 18 of the 20 dialogues with margin. It fails on DVA12S (31.9%), where it splits one speaker into two. With those two merged the DER is 3.0%.
+
+Two thirds of the strict community-1 false alarm is in pauses of up to 1 s. community-1 finds two speakers in every dialogue, so `--num-speakers 2` gives the same result. Per dialogue its DER with margin runs from 4.9% (DVA3E) to 15.7% (DVA19AG), and the worst ones are mostly speaker confusion.
 
 ## Usage
 
@@ -30,6 +34,13 @@ All 20 dialogues, about 2 minutes each on a 4-core CPU:
 ```bash
 uv run ifadv.py
 uv run benchmark.py
+```
+
+Sortformer runs in its own environment, `benchmark.py` then scores the RTTM files it writes:
+
+```bash
+uv run sortformer.py
+uv run benchmark.py --model sortformer-v2.1
 ```
 
 Give the number of speakers with `--num-speakers 2`, or score an existing file with `der.py DVA13U --rttm file.rttm`.
