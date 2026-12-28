@@ -14,6 +14,10 @@ All 20 dialogues, pooled. The interval is a 95% bootstrap over dialogues.
 | community-1 | 0.25 s margin | 1.3% | 5.0% | 2.4% | 8.7% | 7.5-10.0% |
 | Sortformer v2.1 | strict | 9.6% | 2.1% | 1.6% | 13.3% | 11.7-15.8% |
 | Sortformer v2.1 | 0.25 s margin | 3.1% | 0.4% | 1.6% | 5.1% | 3.2-7.9% |
+| DiariZen large-s80-v2 | strict | 7.8% | 1.5% | 0.2% | 9.5% | 8.8-10.3% |
+| DiariZen large-s80-v2 | 0.25 s margin | 2.5% | 0.2% | 0.1% | 2.8% | 2.1-3.6% |
+
+DiariZen beats community-1 on every dialogue. It uses the same kind of pipeline as pyannote, with a WavLM model for the segmentation step. Its weights are CC BY-NC 4.0, so not for commercial use. IFADV only has two speakers per dialogue, each recorded with their own microphone, so real meetings will be harder for all three.
 
 Sortformer beats community-1 on 18 of the 20 dialogues with margin. It fails on DVA12S (31.9%), where it splits one speaker into two. With those two merged the DER is 3.0%.
 
@@ -42,6 +46,14 @@ Sortformer runs in its own environment, `benchmark.py` then scores the RTTM file
 uv run sortformer.py
 uv run benchmark.py --model sortformer-v2.1
 ```
+
+DiariZen has to be installed from [its repository](https://github.com/BUTSpeechFIT/DiariZen) first. Expect 25 to 45 minutes per dialogue on a CPU. In that environment:
+
+```bash
+python diarizen_ifadv.py
+```
+
+and score it with `uv run benchmark.py --model diarizen-large-s80-v2`.
 
 Give the number of speakers with `--num-speakers 2`, or score an existing file with `der.py DVA13U --rttm file.rttm`.
 
