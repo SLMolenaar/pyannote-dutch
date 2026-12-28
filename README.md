@@ -57,6 +57,19 @@ and score it with `uv run benchmark.py --model diarizen-large-s80-v2`.
 
 Give the number of speakers with `--num-speakers 2`, or score an existing file with `der.py DVA13U --rttm file.rttm`.
 
+## Training
+
+The training data is Dutch interviews, debates and podcasts from [YouTube Commons](https://huggingface.co/datasets/Rijgersberg/YouTube-Commons-nl-audio) (CC BY 4.0), at most 10 minutes per video and 4 videos per channel. The labels are not made by hand, they are the output of Sortformer v2.1. Channels in the validation set do not occur in the training set.
+
+```bash
+uv run youtube.py
+uv run sortformer.py data/youtube/wav data/youtube/rttm
+uv run finetune.py
+uv run benchmark.py --segmentation models/youtube/<checkpoint>.ckpt
+```
+
+Only the segmentation model of community-1 is trained (1.5 million parameters), so this also works on a CPU. `data/youtube/videos.csv` lists the videos that were used.
+
 ## Scoring
 
 $$\text{DER} = \frac{\text{missed} + \text{false alarm} + \text{confusion}}{\text{total speech}}$$

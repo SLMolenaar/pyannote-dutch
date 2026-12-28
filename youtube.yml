@@ -1,0 +1,15 @@
+Databases:
+  YouTube: data/youtube/wav/{uri}.wav
+
+Protocols:
+  YouTube:
+    SpeakerDiarization:
+      Dutch:
+        train:
+          uri: data/youtube/train.lst
+          annotation: data/youtube/rttm/{uri}.rttm
+          annotated: data/youtube/uem/{uri}.uem
+        development:
+          uri: data/youtube/development.lst
+          annotation: data/youtube/rttm/{uri}.rttm
+          annotated: data/youtube/uem/{uri}.uem

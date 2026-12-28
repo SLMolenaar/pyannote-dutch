@@ -11,7 +11,7 @@ DATA = Path("data/ifadv")
 MODEL = "pyannote/speaker-diarization-community-1"
 
 
-def load_pipeline(model):
+def load_pipeline(model, segmentation=None):
     # slow import, not needed for scoring an existing rttm
     import torch
     from pyannote.audio import Pipeline
@@ -19,6 +19,9 @@ def load_pipeline(model):
     pipeline = Pipeline.from_pretrained(model, token=os.environ.get("HF_TOKEN"))
     if torch.cuda.is_available():
         pipeline.to(torch.device("cuda"))
+    if segmentation:
+        checkpoint = torch.load(segmentation, map_location="cpu", weights_only=False)
+        pipeline._segmentation.model.load_state_dict(checkpoint["state_dict"])
     embed_chunks_once(pipeline)
     return pipeline
 
@@ -41,8 +44,10 @@ def embed_chunks_once(pipeline):
     model.forward = forward_once
 
 
-def results_dir(model, num_speakers=None):
+def results_dir(model, num_speakers=None, segmentation=None):
     name = model.split("/")[-1]
+    if segmentation:
+        name += f"-{segmentation.parent.name}"
     return Path("results") / (f"{name}-{num_speakers}spk" if num_speakers else name)
 
 
@@ -71,13 +76,14 @@ if __name__ == "__main__":
     parser.add_argument("dialogue", help="e.g. DVA13U")
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--num-speakers", type=int)
+    parser.add_argument("--segmentation", type=Path, help="checkpoint from finetune.py")
     parser.add_argument("--rttm", type=Path, help="score this file instead of running a model")
     args = parser.parse_args()
 
     rttm = args.rttm
     if not rttm:
-        rttm = results_dir(args.model, args.num_speakers) / f"{args.dialogue}.rttm"
-        diarize(load_pipeline(args.model), args.dialogue, rttm, args.num_speakers)
+        rttm = results_dir(args.model, args.num_speakers, args.segmentation) / f"{args.dialogue}.rttm"
+        diarize(load_pipeline(args.model, args.segmentation), args.dialogue, rttm, args.num_speakers)
 
     strict = score_dialogue(args.dialogue, rttm)
     lenient = score_dialogue(args.dialogue, rttm, margin=0.25)

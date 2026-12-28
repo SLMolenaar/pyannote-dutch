@@ -1,6 +1,7 @@
 """DER over all IFADV dialogues, with a bootstrap confidence interval."""
 
 import argparse
+from pathlib import Path
 
 import numpy as np
 
@@ -22,14 +23,15 @@ if __name__ == "__main__":
     parser.add_argument("dialogues", nargs="*", metavar="DIALOGUE", help="default is all 20")
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--num-speakers", type=int)
+    parser.add_argument("--segmentation", type=Path, help="checkpoint from finetune.py")
     args = parser.parse_args()
 
     dialogues = args.dialogues or list(TRANSCRIPTS)
-    out = results_dir(args.model, args.num_speakers)
+    out = results_dir(args.model, args.num_speakers, args.segmentation)
     # finished dialogues are kept, so a stopped run can be continued
     todo = [d for d in dialogues if not (out / f"{d}.rttm").exists()]
     if todo:
-        pipeline = load_pipeline(args.model)
+        pipeline = load_pipeline(args.model, args.segmentation)
         for dialogue in todo:
             diarize(pipeline, dialogue, out / f"{dialogue}.rttm", args.num_speakers)
             print("done", dialogue, flush=True)
