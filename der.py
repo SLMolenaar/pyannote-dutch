@@ -76,7 +76,7 @@ if __name__ == "__main__":
     parser.add_argument("dialogue", help="e.g. DVA13U")
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--num-speakers", type=int)
-    parser.add_argument("--segmentation", type=Path, help="checkpoint from finetune.py")
+    parser.add_argument("--segmentation", type=Path, help="model/segmentation.pt or a checkpoint from finetune.py")
     parser.add_argument("--rttm", type=Path, help="score this file instead of running a model")
     args = parser.parse_args()
 
