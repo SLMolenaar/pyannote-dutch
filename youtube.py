@@ -17,15 +17,21 @@ from huggingface_hub import HfApi, hf_hub_download
 
 REPO = "Rijgersberg/YouTube-Commons-nl-audio"
 DATA = Path("data/youtube")
-TITLES = r"interview|gesprek|podcast|debat|talkshow|aflevering"
+TOPICS = (
+    r"interview|gesprek|podcast|debat|talkshow|aflevering|uitzending|te gast|gasten|spreekt met|praat met|"
+    r"vergadering|commissie|webinar|dialoog|discussie|panel"
+)
 
 
 def select():
     videos = pd.read_parquet(hf_hub_download(REPO, "data/train-00000-of-00001.parquet", repo_type="dataset"))
     videos = videos[(videos.language == "nl") & (videos.confidence > 0.9)]
-    videos = videos[videos.title.str.contains(TITLES, case=False, na=False)]
+    text = videos.title.fillna("") + " " + videos.description.fillna("")
+    videos = videos[text.str.contains(TOPICS, case=False)]
+    # short transcripts are mostly music and clips
+    videos = videos[videos.transcription.str.split().str.len() > 500]
     # one video per channel is not enough data, but a few channels should not dominate either
-    videos = videos.drop_duplicates("video_id").groupby("channel_id").head(4)
+    videos = videos.drop_duplicates("video_id").groupby("channel_id").head(8)
     # split by channel, hosts come back in every video of theirs
     dev = videos.channel_id.map(lambda c: zlib.crc32(c.encode()) % 8 == 0)
     return videos.assign(split=dev.map({True: "development", False: "train"}))
