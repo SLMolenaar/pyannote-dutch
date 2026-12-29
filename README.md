@@ -16,14 +16,18 @@ All 20 dialogues, pooled. The interval is a 95% bootstrap over dialogues.
 | community-1, YouTube | 0.25 s margin | 2.3% | 1.1% | 2.6% | 6.0% | 4.8-7.3% |
 | community-1, YouTube + mixes | strict | 5.7% | 9.2% | 3.5% | 18.4% | 16.6-20.3% |
 | community-1, YouTube + mixes | 0.25 s margin | 1.7% | 1.8% | 2.3% | 5.9% | 4.8-7.1% |
+| community-1, more YouTube + mixes | strict | 6.2% | 7.8% | 3.3% | 17.3% | 15.6-19.1% |
+| community-1, more YouTube + mixes | 0.25 s margin | 1.8% | 1.2% | 2.2% | 5.2% | 4.1-6.5% |
 | Sortformer v2.1 | strict | 9.6% | 2.1% | 1.6% | 13.3% | 11.7-15.8% |
 | Sortformer v2.1 | 0.25 s margin | 3.1% | 0.4% | 1.6% | 5.1% | 3.2-7.9% |
 | DiariZen large-s80-v2 | strict | 7.8% | 1.5% | 0.2% | 9.5% | 8.8-10.3% |
 | DiariZen large-s80-v2 | 0.25 s margin | 2.5% | 0.2% | 0.1% | 2.8% | 2.1-3.6% |
 
-The two fine-tuned models are described under [Training](#training). Training on the YouTube audio alone lowers the DER with margin by 2.7 points (95% interval 1.9-3.5) and helps on 19 of the 20 dialogues. All of the gain is in false alarm. Missed speech goes up and confusion does not improve. In turns shorter than 1 s, 35% of the speech is missed or given to the wrong speaker, against 27% before.
+The three fine-tuned models are described under [Training](#training). Training on the YouTube audio alone lowers the DER with margin by 2.7 points (95% interval 1.9-3.5) and helps on 19 of the 20 dialogues. All of the gain is in false alarm. Missed speech goes up and confusion does not improve. In turns shorter than 1 s, 35% of the speech is missed or given to the wrong speaker, against 27% before.
 
 Adding mixed conversations with more overlap does not change the DER measurably: the difference with margin is 0.1 points (95% interval from 0.5 lower to 0.2 higher). It does trade errors, with less missed speech and more false alarm, and brings the short turns back to 30%. Four dialogues (DVA10O, DVA12S, DVA17AC and DVA19AG) hold most of the remaining confusion.
+
+With about four times as many videos the DER with margin drops another 0.7 points (95% interval 0.4-0.9). This model makes 40% fewer errors than community-1 with margin and is better on all 20 dialogues. In turns shorter than 1 s, 31% of the speech is still missed or given to the wrong speaker. With margin it scores the same as its teacher Sortformer overall (5.2% against 5.1%), but Sortformer is better on 18 of the 20 dialogues with strict scoring and on 13 with margin.
 
 DiariZen beats community-1 on every dialogue. It uses the same kind of pipeline as pyannote, with a WavLM model for the segmentation step. Its weights are CC BY-NC 4.0, so not for commercial use. IFADV only has two speakers per dialogue, each recorded with their own microphone, so real meetings will probably be harder for all of them.
 
@@ -67,7 +71,7 @@ Give the number of speakers with `--num-speakers 2`, or score an existing file w
 
 ## Training
 
-The training data is Dutch interviews, debates and podcasts from [YouTube Commons](https://huggingface.co/datasets/Rijgersberg/YouTube-Commons-nl-audio) (CC BY 4.0), at most 10 minutes per video and 4 videos per channel. The labels are not made by hand, they are the output of Sortformer v2.1. Channels in the validation set do not occur in the training set.
+The training data is Dutch interviews, debates and podcasts from [YouTube Commons](https://huggingface.co/datasets/Rijgersberg/YouTube-Commons-nl-audio) (CC BY 4.0), at most 10 minutes per video and 8 videos per channel. The first two models used 175 videos (4 per channel, 139 of the training videos have several speakers), the third one 733 (512 with several speakers). The labels are not made by hand, they are the output of Sortformer v2.1. Channels in the validation set do not occur in the training set.
 
 ```bash
 uv run youtube.py
@@ -80,10 +84,10 @@ The real conversations have little overlap in their labels (2% of the speech, IF
 
 ```bash
 uv run mix.py
-uv run finetune.py --mixed --epochs 5 --out models/mixed
+uv run finetune.py --mixed --epochs 5 --out models/more
 ```
 
-Only the segmentation model of community-1 is trained (1.5 million parameters), so this also works on a CPU: both runs took 1 hour and 45 minutes on 4 cores. On the validation set the error went from 19.5% to 16.3% without the mixes, and from 22.4% to 19.9% with the mixes, which are then also in the validation set. In both runs the last epoch was the best one. `data/youtube/videos.csv` lists the videos that were used.
+Only the segmentation model of community-1 is trained (1.5 million parameters), so this also works on a CPU: the first two runs took 1 hour and 45 minutes on 4 cores, the third almost 8 hours. On the validation set the error went from 19.5% to 16.3% without the mixes, and from 22.4% to 19.9% with the mixes, which are then also in the validation set. With more videos, which also changes the validation set, it went from 22.2% to 18.2%. In all runs the last epoch was the best one. `data/youtube/videos.csv` lists the videos that were used.
 
 ## Scoring
 
