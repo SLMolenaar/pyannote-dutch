@@ -12,7 +12,6 @@ MODEL = "pyannote/speaker-diarization-community-1"
 
 
 def load_pipeline(model, segmentation=None):
-    # slow import, not needed for scoring an existing rttm
     import torch
     from pyannote.audio import Pipeline
 
