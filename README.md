@@ -25,11 +25,13 @@ Optional: `--num-speakers 2` and `--rttm out.rttm`.
 In your own code, load it from [Hugging Face](https://huggingface.co/SLMolenaar/pyannote-dutch) like any pyannote pipeline:
 
 ```python
+from pyannote.audio import Pipeline
+
 pipeline = Pipeline.from_pretrained("SLMolenaar/pyannote-dutch")
 diarization = pipeline("recording.wav").speaker_diarization
 ```
 
-Only the segmentation model is in this repo. The embedding model and PLDA are loaded from community-1, so its terms still apply.
+Only the segmentation model is fine-tuned. The embedding model and PLDA are loaded from community-1, so its terms still apply.
 
 ## Results
 

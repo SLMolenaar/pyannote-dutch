@@ -16,13 +16,13 @@ tags:
 
 # pyannote-dutch
 
-The segmentation model of pyannote's [community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) speaker diarization, fine-tuned on Dutch. On the 20 [IFADV](https://www.fon.hum.uva.nl/IFA-SpokenLanguageCorpora/IFADVcorpus/) dialogues it makes about 40% fewer errors than the original, and it's better on every one of them. IFADV was only used for testing.
+pyannote's [community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) speaker diarization, with the segmentation model fine-tuned on Dutch. On the 20 [IFADV](https://www.fon.hum.uva.nl/IFA-SpokenLanguageCorpora/IFADVcorpus/) dialogues it makes about 40% fewer errors than the original, and it's better on every one of them. IFADV was only used for testing.
 
 Code, training and benchmark: [github.com/SLMolenaar/pyannote-dutch](https://github.com/SLMolenaar/pyannote-dutch).
 
 ## Usage
 
-Only the segmentation model is in this repo. The embedding model and PLDA are loaded from community-1, which is gated, so accept its terms on its [model page](https://huggingface.co/pyannote/speaker-diarization-community-1) first. Then:
+Only the segmentation model is fine-tuned and stored here. The embedding model and PLDA are loaded from community-1, which is gated, so accept its terms on its [model page](https://huggingface.co/pyannote/speaker-diarization-community-1) first. Then:
 
 ```python
 from pyannote.audio import Pipeline
@@ -46,7 +46,7 @@ DiariZen is clearly better, but its weights are non-commercial (CC BY-NC 4.0).
 
 ## Limitations
 
-- Almost all of the improvement is from fewer false alarms (speech detected in pauses). Short turns are still the weak spot: in turns under 1 s, 31% of the speech is missed or given to the wrong speaker.
+- Almost all of the improvement comes from fewer false alarms (speech detected in pauses). Short turns are still the weak spot: in turns under 1 s, 31% of the speech is missed or given to the wrong speaker.
 - It was only tested on IFADV: two speakers per dialogue, each on their own mic. Real meetings will be harder.
 
 ## Training
@@ -58,4 +58,4 @@ Only the segmentation model is trained (1.5M parameters). The data is 733 Dutch 
 CC BY 4.0, like the [community-1 model](https://huggingface.co/pyannote/speaker-diarization-community-1) it was trained from.
 
 - The YouTube audio is CC BY 4.0 by the channels listed in [youtube_videos.csv](https://github.com/SLMolenaar/pyannote-dutch/blob/main/youtube_videos.csv).
-- The training labels were generated with Sortformer v2.1 (NVIDIA Open Model License). Its outputs aren't covered by that license, and the model itself isn't included.
+- The training labels were generated with Sortformer v2.1 (NVIDIA Open Model License). NVIDIA claims no ownership of the model's outputs. The model itself isn't included.
