@@ -15,6 +15,8 @@ def load_pipeline(model, segmentation=None):
     import torch
     from pyannote.audio import Pipeline
 
+    # ponytail: oneDNN's LSTM fails on a batch of one on Apple silicon (torch 2.16), drop this once torch fixes it
+    torch.backends.mkldnn.enabled = False
     pipeline = Pipeline.from_pretrained(model, token=os.environ.get("HF_TOKEN"))
     if torch.cuda.is_available():
         pipeline.to(torch.device("cuda"))
@@ -75,7 +77,7 @@ if __name__ == "__main__":
     parser.add_argument("dialogue", help="e.g. DVA13U")
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--num-speakers", type=int)
-    parser.add_argument("--segmentation", type=Path, help="model/segmentation.pt or a checkpoint from finetune.py")
+    parser.add_argument("--segmentation", type=Path, help="a checkpoint from finetune.py")
     parser.add_argument("--rttm", type=Path, help="score this file instead of running a model")
     args = parser.parse_args()
 

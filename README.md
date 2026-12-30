@@ -22,13 +22,14 @@ uv run diarize.py recording.wav
 
 Optional: `--num-speakers 2` and `--rttm out.rttm`.
 
-In your own code, load the normal pipeline and swap in the weights:
+In your own code, load it from [Hugging Face](https://huggingface.co/SLMolenaar/pyannote-dutch) like any pyannote pipeline:
 
 ```python
-pipeline = Pipeline.from_pretrained("pyannote/speaker-diarization-community-1")
-weights = torch.load("model/segmentation.pt", weights_only=True)
-pipeline._segmentation.model.load_state_dict(weights["state_dict"])
+pipeline = Pipeline.from_pretrained("SLMolenaar/pyannote-dutch")
+diarization = pipeline("recording.wav").speaker_diarization
 ```
+
+Only the segmentation model is in this repo. The embedding model and PLDA are loaded from community-1, so its terms still apply.
 
 ## Results
 
@@ -67,7 +68,7 @@ Maarten Smeets compared community-1 and Sortformer on 10 of these dialogues in [
 ```bash
 uv run ifadv.py
 uv run benchmark.py
-uv run benchmark.py --segmentation model/segmentation.pt
+uv run benchmark.py --model model
 ```
  
 For a single dialogue, `uv run der.py DVA13U`.
@@ -97,7 +98,7 @@ I trained three versions:
  
 1. 175 videos: 2.7 points lower DER with margin, all of it from fewer false alarms.
 2. The same plus mixes: no measurable difference. It misses less speech but has more false alarms.
-3. 733 videos plus mixes: another 0.7 points down. This one is `model/segmentation.pt`.
+3. 733 videos plus mixes: another 0.7 points down. This one is in `model/`.
  
 Only the segmentation model is trained (1.5M parameters). The videos are listed in [youtube_videos.csv](youtube_videos.csv).
  
@@ -121,7 +122,7 @@ The labels could come from [Nemotron-3-Diarization](https://huggingface.co/nvidi
 
 ## License and data
  
-The code is MIT. `model/segmentation.pt` is CC BY 4.0, like the [community-1 model](https://huggingface.co/pyannote/speaker-diarization-community-1) it was trained from.
+The code is MIT. The model in `model/` is CC BY 4.0, like the [community-1 model](https://huggingface.co/pyannote/speaker-diarization-community-1) it was trained from.
  
 - The YouTube audio is CC BY 4.0 by the channels in [youtube_videos.csv](youtube_videos.csv), collected in YouTube Commons. It is not included.
 - IFADV is GPL and isn't included either. R.J.J.H. van Son, W. Wesseling, E. Sanders and H. van den Heuvel, [The IFADV corpus: a free dialog video corpus](https://aclanthology.org/L08-1219/), LREC 2008.

@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from der import MODEL, load_pipeline
+from der import load_pipeline
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
@@ -12,7 +12,7 @@ if __name__ == "__main__":
     parser.add_argument("--rttm", type=Path, help="also write the result to this file")
     args = parser.parse_args()
 
-    pipeline = load_pipeline(MODEL, Path("model/segmentation.pt"))
+    pipeline = load_pipeline(str(Path(__file__).parent / "model"))
     diarization = pipeline(args.audio, num_speakers=args.num_speakers).speaker_diarization
     for turn, _, speaker in diarization.itertracks(yield_label=True):
         print(f"{turn.start:8.1f} {turn.end:8.1f}  {speaker}")

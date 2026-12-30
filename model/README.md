@@ -22,18 +22,12 @@ Code, training and benchmark: [github.com/SLMolenaar/pyannote-dutch](https://git
 
 ## Usage
 
-The community-1 pipeline is gated, so accept its terms on its [model page](https://huggingface.co/pyannote/speaker-diarization-community-1) first. Then load it and swap in these weights:
+Only the segmentation model is in this repo. The embedding model and PLDA are loaded from community-1, which is gated, so accept its terms on its [model page](https://huggingface.co/pyannote/speaker-diarization-community-1) first. Then:
 
 ```python
-import torch
-from huggingface_hub import hf_hub_download
 from pyannote.audio import Pipeline
 
-pipeline = Pipeline.from_pretrained("pyannote/speaker-diarization-community-1")
-path = hf_hub_download("SLMolenaar/pyannote-dutch", "segmentation.pt")
-weights = torch.load(path, weights_only=True)
-pipeline._segmentation.model.load_state_dict(weights["state_dict"])
-
+pipeline = Pipeline.from_pretrained("SLMolenaar/pyannote-dutch", token="hf_...")
 diarization = pipeline("recording.wav").speaker_diarization
 ```
 

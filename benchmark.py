@@ -23,7 +23,7 @@ if __name__ == "__main__":
     parser.add_argument("dialogues", nargs="*", metavar="DIALOGUE", help="default is all 20")
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--num-speakers", type=int)
-    parser.add_argument("--segmentation", type=Path, help="model/segmentation.pt or a checkpoint from finetune.py")
+    parser.add_argument("--segmentation", type=Path, help="a checkpoint from finetune.py")
     args = parser.parse_args()
 
     dialogues = args.dialogues or list(TRANSCRIPTS)
