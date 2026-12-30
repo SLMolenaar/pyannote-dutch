@@ -2,6 +2,10 @@
 license: cc-by-4.0
 language: nl
 base_model: pyannote/speaker-diarization-community-1
+datasets:
+- Rijgersberg/YouTube-Commons-nl-audio
+metrics:
+- der
 pipeline_tag: voice-activity-detection
 library_name: pyannote-audio
 tags:
