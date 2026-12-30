@@ -33,6 +33,8 @@ diarization = pipeline("recording.wav").speaker_diarization
 
 Only the segmentation model is fine-tuned. The embedding model and PLDA are loaded from community-1, so its terms still apply.
 
+On Apple silicon with torch 2.16, pyannote can fail with `RuntimeError: could not create a primitive`. Turning off oneDNN fixes it, which `diarize.py` already does: `torch.backends.mkldnn.enabled = False`.
+
 ## Results
 
 Some things worth knowing:

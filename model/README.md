@@ -31,6 +31,8 @@ pipeline = Pipeline.from_pretrained("SLMolenaar/pyannote-dutch", token="hf_...")
 diarization = pipeline("recording.wav").speaker_diarization
 ```
 
+On Apple silicon with torch 2.16, pyannote can fail with `RuntimeError: could not create a primitive`. Turning off oneDNN fixes it: `torch.backends.mkldnn.enabled = False`.
+
 ## Results
 
 DER on the 20 IFADV dialogues, pooled.
