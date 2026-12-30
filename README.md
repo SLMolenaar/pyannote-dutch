@@ -129,4 +129,4 @@ The code is MIT. `model/segmentation.pt` is CC BY 4.0, like the [community-1 mod
 
 ## AI statement
 
-I use AI as a tool, but I'm responsible for the result. It shouldn't cost me quality, my understanding of what I build, or what I learn from it. I used Claude Code to assist me. I reviewed all of it and changed it where needed.
+I use AI as a tool, but I'm responsible for the result. It shouldn't cost me quality, my understanding of what I build, or what I learn from it. I used Claude Code to assist writing code. I reviewed all of it and changed it where needed.
