@@ -2,12 +2,12 @@
 
 pyannote's [community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) speaker diarization, with the segmentation model fine-tuned on Dutch. On the 20 [IFADV](https://www.fon.hum.uva.nl/IFA-SpokenLanguageCorpora/IFADVcorpus/) dialogues it makes about 40% fewer errors than the original, and it's better on every one of them. IFADV was only used for testing.
 
-| Model | DER (0.25 s margin) | DER (strict) |
-|---|---|---|
-| community-1 | 8.7% | 23.2% |
-| community-1, fine-tuned | 5.2% | 17.3% |
+| Model                                                                                | DER (0.25 s margin) | DER (strict) |
+|--------------------------------------------------------------------------------------|---|---|
+| [community-1](https://huggingface.co/pyannote/speaker-diarization-community-1)       | 8.7% | 23.2% |
+| [community-1, fine-tuned](https://huggingface.co/SLMolenaar/pyannote-dutch)                                                          | 5.2% | 17.3% |
 | [Sortformer v2.1](https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2.1) | 5.1% | 13.3% |
-| [DiariZen large-s80-v2](https://github.com/BUTSpeechFIT/DiariZen) | 2.8% | 9.5% |
+| [DiariZen large-s80-v2](https://github.com/BUTSpeechFIT/DiariZen)                    | 2.8% | 9.5% |
 
 DiariZen is clearly better, but its weights are non-commercial (CC BY-NC 4.0).
 
@@ -34,7 +34,7 @@ pipeline._segmentation.model.load_state_dict(weights["state_dict"])
 
 Some things worth knowing:
 
-- Almost all improvements is from fewer false alarms (speech detected in pauses). Short turns are still the weak spot: in turns under 1 s, 31% of the speech is missed or given to the wrong speaker.
+- Almost all of the improvement comes from fewer false alarms (speech detected in pauses). Short turns are still the weak spot: in turns under 1 s, 31% of the speech is missed or given to the wrong speaker.
 - With the margin it scores about the same as Sortformer, which made its training labels. Sortformer still wins on most dialogues, especially with strict scoring, but it fails on DVA12S (31.9%) by splitting one speaker in two.
 - IFADV has two speakers per dialogue, each on their own mic. Real meetings will be harder for all of these models.
 
@@ -74,7 +74,7 @@ For a single dialogue, `uv run der.py DVA13U`.
  
 Sortformer: `uv run sortformer.py`, then `uv run benchmark.py --model sortformer-v2.1`.
  
-DiariZen: install it from [its repo](https://github.com/BUTSpeechFIT/DiariZen), run `python diarizen_ifadv.py` in that environment (slow, 25 to 45 minutes per dialogue on a CPU), then `uv run benchmark.py --model diarizen-large-s80-v2`.
+DiariZen: install it from [its repo](https://github.com/BUTSpeechFIT/DiariZen), run `python diarizen_ifadv.py` in that environment, then `uv run benchmark.py --model diarizen-large-s80-v2`.
  
 ## Training
  
@@ -96,10 +96,10 @@ uv run finetune.py --mixed --epochs 5 --out models/more
 I trained three versions:
  
 1. 175 videos: 2.7 points lower DER with margin, all of it from fewer false alarms.
-2. The same plus mixes: no measurable difference. It trades false alarms for less missed speech.
+2. The same plus mixes: no measurable difference. It misses less speech but has more false alarms.
 3. 733 videos plus mixes: another 0.7 points down. This one is `model/segmentation.pt`.
  
-Only the segmentation model is trained (1.5M parameters), so a CPU is fine. The first two runs took under 2 hours on 4 cores, the last one almost 8. The videos are listed in [youtube_videos.csv](youtube_videos.csv).
+Only the segmentation model is trained (1.5M parameters). The videos are listed in [youtube_videos.csv](youtube_videos.csv).
  
 ## Scoring
  
@@ -125,10 +125,8 @@ The code is MIT. `model/segmentation.pt` is CC BY 4.0, like the [community-1 mod
  
 - The YouTube audio is CC BY 4.0 by the channels in [youtube_videos.csv](youtube_videos.csv), collected in YouTube Commons. It is not included.
 - IFADV is GPL and isn't included either. R.J.J.H. van Son, W. Wesseling, E. Sanders and H. van den Heuvel, [The IFADV corpus: a free dialog video corpus](https://aclanthology.org/L08-1219/), LREC 2008.
-- The training labels were generated with [Sortformer v2.1](https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2.1) (NVIDIA Open Model License). Its outputs aren't covered by that license, and the model itself isn't included.
+- The training labels were generated with [Sortformer v2.1](https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2.1) (NVIDIA Open Model License). NVIDIA claims no ownership of the model's outputs. The model itself isn't included.
 
+## AI statement
 
---- 
-# AI Statement
-I use AI as a tool, but I remain responsible for the final result. It should never come at the cost of the quality of my work, my understanding of what I build, or my learning.
-I used Claude Code to assist me, though I reviewed everything before use and applied changes where needed.
+I use AI as a tool, but I'm responsible for the result. It shouldn't cost me quality, my understanding of what I build, or what I learn from it. I used Claude Code to assist me. I reviewed all of it and changed it where needed.
