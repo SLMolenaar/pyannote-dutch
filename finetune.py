@@ -42,6 +42,7 @@ if __name__ == "__main__":
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--mixed", action="store_true", help="add the conversations from mix.py")
     parser.add_argument("--out", type=Path, default=Path("models/youtube"))
+    parser.add_argument("--resume", type=Path, help="continue from this checkpoint")
     args = parser.parse_args()
 
     lightning.seed_everything(0)
@@ -63,7 +64,7 @@ if __name__ == "__main__":
     model.configure_optimizers = lambda: torch.optim.Adam(model.parameters(), lr=args.lr)
 
     monitor, mode = model.task.val_monitor
-    checkpoint = ModelCheckpoint(args.out, filename="{epoch}", monitor=monitor, mode=mode, save_top_k=1)
+    checkpoint = ModelCheckpoint(args.out, filename="{epoch}", monitor=monitor, mode=mode, save_last=True)
     trainer = lightning.Trainer(
         # inference mode would break fit() after validate()
         inference_mode=False,
@@ -72,6 +73,7 @@ if __name__ == "__main__":
         callbacks=[checkpoint],
         logger=lightning.pytorch.loggers.CSVLogger(args.out, name="", version=""),
     )
-    trainer.validate(model)
-    trainer.fit(model)
+    if not args.resume:
+        trainer.validate(model)
+    trainer.fit(model, ckpt_path=args.resume, weights_only=False)
     print("best:", checkpoint.best_model_path, float(checkpoint.best_model_score))
