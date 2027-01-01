@@ -14,7 +14,9 @@ tags:
 - dutch
 ---
 
-# pyannote-dutch
+# pyannote-dutch, first model
+
+There is a newer one in [model-nemotron](../model-nemotron), which is also [on Hugging Face](https://huggingface.co/SLMolenaar/pyannote-dutch).
 
 pyannote's [community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) speaker diarization, with the segmentation model fine-tuned on Dutch. On the 20 [IFADV](https://www.fon.hum.uva.nl/IFA-SpokenLanguageCorpora/IFADVcorpus/) dialogues it makes about 40% fewer errors than the original, and it's better on every one of them. IFADV was only used for testing.
 
@@ -24,14 +26,11 @@ Code, training and benchmark: [github.com/SLMolenaar/pyannote-dutch](https://git
 
 Only the segmentation model is fine-tuned and stored here. The embedding model and PLDA are loaded from community-1, which is gated, so accept its terms on its [model page](https://huggingface.co/pyannote/speaker-diarization-community-1) first. Then:
 
-```python
-from pyannote.audio import Pipeline
-
-pipeline = Pipeline.from_pretrained("SLMolenaar/pyannote-dutch", token="hf_...")
-diarization = pipeline("recording.wav").speaker_diarization
+```bash
+git clone https://github.com/SLMolenaar/pyannote-dutch && cd pyannote-dutch
+export HF_TOKEN=hf_...
+uv run diarize.py recording.wav --model model
 ```
-
-On Apple silicon with torch 2.16, pyannote can fail with `RuntimeError: could not create a primitive`. Turning off oneDNN fixes it: `torch.backends.mkldnn.enabled = False`.
 
 ## Results
 
