@@ -1,4 +1,4 @@
-"""Fine-tune the segmentation model of community-1 on the YouTube data."""
+"""Fine-tune the segmentation model of community-1 on the YouTube data or the CGN."""
 
 import argparse
 from pathlib import Path
@@ -15,6 +15,7 @@ from pyannote.database import registry
 from der import MODEL
 
 DATA = Path("data/youtube")
+PROTOCOLS = {"youtube": "YouTube", "cgn": "CGN"}
 
 
 def write_protocol(mixed):
@@ -38,19 +39,25 @@ def count_speakers(rttm):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", default="youtube", choices=["youtube", "cgn"], help="cgn needs cgn.py first")
+    parser.add_argument("--base", default=MODEL, help="model to start from, e.g. model-nemotron")
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--mixed", action="store_true", help="add the conversations from mix.py")
-    parser.add_argument("--out", type=Path, default=Path("models/youtube"))
+    parser.add_argument("--out", type=Path, help="default is models/youtube or models/cgn")
     parser.add_argument("--resume", type=Path, help="continue from this checkpoint")
     args = parser.parse_args()
+    args.out = args.out or Path("models") / args.data
+    if args.mixed and args.data != "youtube":
+        parser.error("--mixed only works with the YouTube data")
 
     lightning.seed_everything(0)
-    write_protocol(args.mixed)
-    registry.load_database("youtube.yml")
-    protocol = registry.get_protocol("YouTube.SpeakerDiarization.Dutch")
+    if args.data == "youtube":
+        write_protocol(args.mixed)
+    registry.load_database(f"{args.data}.yml")
+    protocol = registry.get_protocol(f"{PROTOCOLS[args.data]}.SpeakerDiarization.Dutch")
 
-    model = Model.from_pretrained(MODEL, subfolder="segmentation")
+    model = Model.from_pretrained(args.base, subfolder="segmentation")
     # same chunks and classes as the pretrained model, so its output layer can be kept
     specifications = model.specifications
     model.task = SpeakerDiarization(

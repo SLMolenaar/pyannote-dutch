@@ -39,17 +39,22 @@ TRANSCRIPTS = {
 }
 
 
-def read_textgrid(text, uri):
-    """Turn a short-format Praat TextGrid into a pyannote Annotation."""
-    annotation = Annotation(uri=uri)
+def read_speech(text):
+    """Yield (tier, segment) for every interval with speech in a short-format Praat TextGrid."""
     for tier in re.split(r'"(?:Interval|Text)Tier"', text)[1:]:
-        speaker = re.match(r'\s*"(.*?)"', tier)[1]
-        if speaker not in ("spreker1", "spreker2"):
-            continue
+        name = re.match(r'\s*"(.*?)"', tier)[1]
         for start, end, words in re.findall(r'([\d.]+)\s+([\d.]+)\s+"((?:[^"]|"")*)"', tier):
             # ggg is laughter, coughing etc. without words, often written as "ggg."
             if re.search(r"\w", words.replace("ggg", "")):
-                annotation[Segment(float(start), float(end)), speaker] = speaker
+                yield name, Segment(float(start), float(end))
+
+
+def read_textgrid(text, uri):
+    """Turn a short-format Praat TextGrid into a pyannote Annotation."""
+    annotation = Annotation(uri=uri)
+    for speaker, segment in read_speech(text):
+        if speaker in ("spreker1", "spreker2"):
+            annotation[segment, speaker] = speaker
     # consecutive utterances of one speaker touch each other, support() joins them
     return annotation.support()
 

@@ -131,6 +131,19 @@ uv run finetune.py --mixed --epochs 5 --out models/nemotron
 
 The labeling scripts skip files that already have labels, so use an empty `data/youtube/rttm` when switching. A run that was stopped continues with `--resume models/nemotron/last.ckpt`.
 
+### Corpus Gesproken Nederlands
+
+Not trained yet, this only prepares it. The [CGN](https://taalmaterialen.ivdnt.org/download/tstc-corpus-gesproken-nederlands-c/) has Dutch and Flemish conversations transcribed by people, with a speaker code for every turn. You need a signed licence to get it.
+
+```bash
+uv run cgn.py path/to/wav path/to/annot
+uv run finetune.py --data cgn --base model-nemotron --epochs 5
+```
+
+`cgn.py` takes the face-to-face conversations, interviews, business negotiations and discussions. Turns come from the word times, and a pause shorter than 0.2 s doesn't end one. Those times are mostly aligned automatically, only about a tenth was checked by hand. Parts where the transcriber didn't know who was speaking are left out, and no speaker is in both the training and the development set.
+
+The corpus doesn't have to fit on the disk at once: run `cgn.py` for each part and delete the originals in between.
+
 ## Scoring
  
 $$\text{DER} = \frac{\text{missed} + \text{false alarm} + \text{confusion}}{\text{total speech}}$$

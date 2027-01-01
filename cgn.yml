@@ -1,0 +1,15 @@
+Databases:
+  CGN: data/cgn/wav/{uri}.wav
+
+Protocols:
+  CGN:
+    SpeakerDiarization:
+      Dutch:
+        train:
+          uri: data/cgn/train.lst
+          annotation: data/cgn/rttm/{uri}.rttm
+          annotated: data/cgn/uem/{uri}.uem
+        development:
+          uri: data/cgn/development.lst
+          annotation: data/cgn/rttm/{uri}.rttm
+          annotated: data/cgn/uem/{uri}.uem
