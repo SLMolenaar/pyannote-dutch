@@ -6,10 +6,12 @@ pyannote's [community-1](https://huggingface.co/pyannote/speaker-diarization-com
 |--------------------------------------------------------------------------------------|---|---|
 | [community-1](https://huggingface.co/pyannote/speaker-diarization-community-1)       | 8.7% | 23.2% |
 | [community-1, fine-tuned](https://huggingface.co/SLMolenaar/pyannote-dutch)                                                          | 5.2% | 17.3% |
+| community-1, fine-tuned on Nemotron labels | 5.2% | 13.8% |
 | [Sortformer v2.1](https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2.1) | 5.1% | 13.3% |
+| [Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization) | 3.5% | 9.7% |
 | [DiariZen large-s80-v2](https://github.com/BUTSpeechFIT/DiariZen)                    | 2.8% | 9.5% |
 
-DiariZen is clearly better, but its weights are non-commercial (CC BY-NC 4.0).
+DiariZen is clearly better, but its weights are non-commercial (CC BY-NC 4.0). Nemotron comes close and can be used commercially.
 
 ## Usage
 
@@ -41,6 +43,7 @@ Some things worth knowing:
 
 - Almost all of the improvement comes from fewer false alarms (speech detected in pauses). Short turns are still the weak spot: in turns under 1 s, 31% of the speech is missed or given to the wrong speaker.
 - With the margin it scores about the same as Sortformer, which made its training labels. Sortformer still wins on most dialogues, especially with strict scoring, but it fails on DVA12S (31.9%) by splitting one speaker in two.
+- Nemotron labels instead of Sortformer labels lower the strict DER by 3.5 points, on all 20 dialogues. With the margin there is no difference, so the gain is mostly in where turns start and stop. What's left with the margin is mostly speaker confusion (2.2%).
 - IFADV has two speakers per dialogue, each on their own mic. Real meetings will be harder for all of these models.
 
 <details>
@@ -58,8 +61,12 @@ Pooled over all 20 dialogues, with a 95% bootstrap interval over dialogues.
 | community-1, YouTube + mixes | 0.25 s margin | 1.7% | 1.8% | 2.3% | 5.9% | 4.8-7.1% |
 | community-1, more YouTube + mixes | strict | 6.2% | 7.8% | 3.3% | 17.3% | 15.6-19.1% |
 | community-1, more YouTube + mixes | 0.25 s margin | 1.8% | 1.2% | 2.2% | 5.2% | 4.1-6.5% |
+| community-1, Nemotron labels | strict | 6.4% | 4.3% | 3.1% | 13.8% | 12.4-15.1% |
+| community-1, Nemotron labels | 0.25 s margin | 2.0% | 1.0% | 2.2% | 5.2% | 4.1-6.3% |
 | Sortformer v2.1 | strict | 9.6% | 2.1% | 1.6% | 13.3% | 11.7-15.8% |
 | Sortformer v2.1 | 0.25 s margin | 3.1% | 0.4% | 1.6% | 5.1% | 3.2-7.9% |
+| Nemotron 3 Diarization | strict | 8.4% | 1.2% | 0.1% | 9.7% | 8.9-10.6% |
+| Nemotron 3 Diarization | 0.25 s margin | 3.1% | 0.3% | 0.0% | 3.5% | 2.8-4.3% |
 | DiariZen large-s80-v2 | strict | 7.8% | 1.5% | 0.2% | 9.5% | 8.8-10.3% |
 | DiariZen large-s80-v2 | 0.25 s margin | 2.5% | 0.2% | 0.1% | 2.8% | 2.1-3.6% |
  
@@ -79,11 +86,13 @@ For a single dialogue, `uv run der.py DVA13U`.
  
 Sortformer: `uv run sortformer.py`, then `uv run benchmark.py --model sortformer-v2.1`.
  
+Nemotron: `uv run nemotron.py`, then `uv run benchmark.py --model nemotron-3`.
+ 
 DiariZen: install it from [its repo](https://github.com/BUTSpeechFIT/DiariZen), run `python diarizen_ifadv.py` in that environment, then `uv run benchmark.py --model diarizen-large-s80-v2`.
  
 ## Training
  
-The data is Dutch interviews, debates and podcasts from [YouTube Commons](https://huggingface.co/datasets/Rijgersberg/YouTube-Commons-nl-audio), at most 10 minutes per video. Nobody labeled it by hand: the labels come from Sortformer v2.1. Validation channels don't appear in the training set.
+The data is Dutch interviews, debates and podcasts from [YouTube Commons](https://huggingface.co/datasets/Rijgersberg/YouTube-Commons-nl-audio), at most 10 minutes per video. Nobody labeled it by hand: the labels come from Sortformer v2.1 or Nemotron 3. Validation channels don't appear in the training set.
  
 ```bash
 uv run youtube.py
@@ -98,11 +107,22 @@ uv run mix.py
 uv run finetune.py --mixed --epochs 5 --out models/more
 ```
  
-I trained three versions:
+I trained four versions:
  
 1. 175 videos: 2.7 points lower DER with margin, all of it from fewer false alarms.
 2. The same plus mixes: no measurable difference. It misses less speech but has more false alarms.
 3. 733 videos plus mixes: another 0.7 points down. This one is in `model/`.
+4. The same videos with labels from Nemotron, and new mixes made from those: 3.5 points lower strict DER than version 3, the same DER with margin.
+
+For version 4, run `nemotron.py` instead of `sortformer.py`, before `mix.py`:
+
+```bash
+uv run nemotron.py data/youtube/wav data/youtube/rttm
+uv run mix.py
+uv run finetune.py --mixed --epochs 5 --out models/nemotron
+```
+
+A run that was stopped continues with `--resume models/nemotron/last.ckpt`.
  
 Only the segmentation model is trained (1.5M parameters). The videos are listed in [youtube_videos.csv](youtube_videos.csv).
  
@@ -122,7 +142,7 @@ uv run pytest
  
 ## Next steps
 
-The labels could come from [Nemotron-3-Diarization](https://huggingface.co/nvidia/nemotron-3-diarization), Sortformer's successor, which handles up to 8 speakers. Better labels might give a better model, especially for conversations with more than four speakers.
+Most of the remaining error with the margin is speaker confusion, and fine-tuning the segmentation model has barely changed that. The embedding model and the clustering are still the originals, so that's where I'd look next.
 
 ## License and data
  
@@ -131,6 +151,7 @@ The code is MIT. The model in `model/` is CC BY 4.0, like the [community-1 model
 - The YouTube audio is CC BY 4.0 by the channels in [youtube_videos.csv](youtube_videos.csv), collected in YouTube Commons. It is not included.
 - IFADV is GPL and isn't included either. R.J.J.H. van Son, W. Wesseling, E. Sanders and H. van den Heuvel, [The IFADV corpus: a free dialog video corpus](https://aclanthology.org/L08-1219/), LREC 2008.
 - The training labels were generated with [Sortformer v2.1](https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2.1) (NVIDIA Open Model License). NVIDIA claims no ownership of the model's outputs. The model itself isn't included.
+- Version 4 used labels from [Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization) (OpenMDW-1.1), which puts no restrictions on outputs. It isn't included either.
 
 ## AI statement
 
