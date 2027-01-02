@@ -11,7 +11,7 @@ DATA = Path("data/ifadv")
 MODEL = "pyannote/speaker-diarization-community-1"
 
 
-def load_pipeline(model, segmentation=None):
+def load_pipeline(model, segmentation=None, constrained=True):
     import torch
     from pyannote.audio import Pipeline
 
@@ -23,6 +23,8 @@ def load_pipeline(model, segmentation=None):
     if segmentation:
         checkpoint = torch.load(segmentation, map_location="cpu", weights_only=False)
         pipeline._segmentation.model.load_state_dict(checkpoint["state_dict"])
+    # by default two voices in the same 10 s chunk can never be the same speaker, even if they sound the same
+    pipeline.clustering.constrained_assignment = constrained
     embed_chunks_once(pipeline)
     return pipeline
 
@@ -45,10 +47,12 @@ def embed_chunks_once(pipeline):
     model.forward = forward_once
 
 
-def results_dir(model, num_speakers=None, segmentation=None):
+def results_dir(model, num_speakers=None, segmentation=None, constrained=True):
     name = model.split("/")[-1]
     if segmentation:
         name += f"-{segmentation.parent.name}"
+    if not constrained:
+        name += "-unconstrained"
     return Path("results") / (f"{name}-{num_speakers}spk" if num_speakers else name)
 
 

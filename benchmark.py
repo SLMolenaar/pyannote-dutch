@@ -24,14 +24,15 @@ if __name__ == "__main__":
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--num-speakers", type=int)
     parser.add_argument("--segmentation", type=Path, help="a checkpoint from finetune.py")
+    parser.add_argument("--unconstrained", action="store_true", help="see load_pipeline in der.py")
     args = parser.parse_args()
 
     dialogues = args.dialogues or list(TRANSCRIPTS)
-    out = results_dir(args.model, args.num_speakers, args.segmentation)
+    out = results_dir(args.model, args.num_speakers, args.segmentation, not args.unconstrained)
     # finished dialogues are kept, so a stopped run can be continued
     todo = [d for d in dialogues if not (out / f"{d}.rttm").exists()]
     if todo:
-        pipeline = load_pipeline(args.model, args.segmentation)
+        pipeline = load_pipeline(args.model, args.segmentation, not args.unconstrained)
         for dialogue in todo:
             diarize(pipeline, dialogue, out / f"{dialogue}.rttm", args.num_speakers)
             print("done", dialogue, flush=True)
