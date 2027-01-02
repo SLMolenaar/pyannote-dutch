@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import soundfile
 import torch
+from pyannote.audio.pipelines.clustering import OracleClustering
 from pyannote.core import Annotation, Segment, SlidingWindow, SlidingWindowFeature, Timeline
 from pyannote.database.util import load_rttm
 from threadpoolctl import threadpool_limits
@@ -18,6 +19,7 @@ from der import load_pipeline, score
 
 DATA = Path("data/youtube")
 DEFAULT = (0.6, 0.07, 0.8, True)
+UNCONSTRAINED = (0.6, 0.07, 0.8, False)
 PARAMETERS = ["threshold", "Fa", "Fb", "constrained"]
 GRID = list(
     itertools.product(
@@ -61,8 +63,8 @@ def extract(job):
     print("done", uri, flush=True)
 
 
-def evaluate(job):
-    """Errors of every setting in the grid on one file, with and without margin."""
+def restore(job):
+    """Let the pipeline use the saved segmentation and embeddings of this file, and load its labels."""
     uri, cache = job
     saved = np.load(cache)
     embeddings = saved["embeddings"]
@@ -72,6 +74,13 @@ def evaluate(job):
     pipeline.get_embeddings = lambda *_, **__: embeddings
     reference = load_rttm(DATA / "rttm" / f"{uri}.rttm").get(uri, Annotation())
     uem = Timeline([Segment(0, soundfile.info(DATA / "wav" / f"{uri}.wav").duration)])
+    return segmentation, embeddings, reference, uem
+
+
+def evaluate(job):
+    """Errors of every setting in the grid on one file, with and without margin."""
+    uri, _ = job
+    segmentation, embeddings, reference, uem = restore(job)
     rows, seen = [], {}
     for setting in GRID:
         pipeline.clustering.instantiate(dict(zip(PARAMETERS[:3], setting)))
@@ -88,6 +97,20 @@ def evaluate(job):
         rows += [(uri, *setting, *result) for result in seen[clusters]]
     print("scored", uri, flush=True)
     return rows
+
+
+def perfect(job):
+    """Errors with margin on one file when every voice goes to the right speaker."""
+    uri, _ = job
+    _, _, reference, uem = restore(job)
+    file = {"uri": uri, "audio": DATA / "wav" / f"{uri}.wav", "annotation": reference}
+    vbx, oracle = pipeline.clustering, OracleClustering()
+    # without embeddings it skips the centroids, which fail for a speaker who never talks alone
+    pipeline.clustering = lambda embeddings, **kwargs: oracle(**kwargs)
+    hypothesis = pipeline.apply(file).speaker_diarization
+    pipeline.clustering = vbx
+    result = score(reference, hypothesis, uem, 0.25)
+    return [*(result[p] for p in PARTS), result["total"]]
 
 
 def pooled(scores):
@@ -112,21 +135,27 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="model-nemotron")
     parser.add_argument("--jobs", type=int, default=4)
-    parser.add_argument("--out", type=Path, default=Path("results/tune"))
+    parser.add_argument("--out", type=Path, help="default is results/tune/MODEL")
     args = parser.parse_args()
 
-    args.out.mkdir(parents=True, exist_ok=True)
+    # the saved segmentations and embeddings belong to one model
+    out = args.out or Path("results/tune") / Path(args.model).name
+    out.mkdir(parents=True, exist_ok=True)
     channels = validation_files()
-    jobs = [(uri, args.out / f"{uri}.npz") for uri in channels]
+    jobs = [(uri, out / f"{uri}.npz") for uri in channels]
     with get_context("spawn").Pool(args.jobs, start, (args.model,)) as pool:
         for _ in pool.imap_unordered(extract, jobs):
             pass
         rows = [row for rows in pool.imap_unordered(evaluate, jobs) for row in rows]
+        ceiling = np.sum(pool.map(perfect, jobs), axis=0)
     scores = pd.DataFrame(rows, columns=["uri", *PARAMETERS, "margin", *PARTS, "total", "speakers"])
     scores["channel"] = scores.uri.map(channels)
-    scores.to_csv(args.out / "scores.csv", index=False)
+    scores.to_csv(out / "scores.csv", index=False)
 
     scores = scores[scores.margin == 0.25]
     table = pooled(scores)
     print(table.sort_values("DER").head(10).map("{:.2%}".format).to_string())
-    print(f"defaults: {table.DER[DEFAULT]:.2%}, tuned on other channels: {held_out(scores):.2%}")
+    for name, setting in (("defaults", DEFAULT), ("defaults, unconstrained", UNCONSTRAINED)):
+        print(f"{name}: DER {table.DER[setting]:.2%}, confusion {table.confusion[setting]:.2%}")
+    print(f"perfect clustering: DER {ceiling[:3].sum() / ceiling[3]:.2%}, confusion {ceiling[2] / ceiling[3]:.2%}")
+    print(f"tuned on other channels: DER {held_out(scores):.2%}")

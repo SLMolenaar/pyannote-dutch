@@ -65,8 +65,8 @@ Pooled over all 20 dialogues, with a 95% bootstrap interval over dialogues.
 | First model | 0.25 s margin | 1.8% | 1.2% | 2.2% | 5.2% | 4.1-6.5% |
 | Second model | strict | 6.4% | 4.3% | 3.1% | 13.8% | 12.4-15.1% |
 | Second model | 0.25 s margin | 2.0% | 1.0% | 2.2% | 5.2% | 4.1-6.3% |
-| Second model, unconstrained | strict | 6.4% | 4.3% | 2.7% | 13.4% | @S |
-| Second model, unconstrained | 0.25 s margin | 2.0% | 1.0% | 1.6% | 4.6% | @M |
+| Second model, unconstrained | strict | 6.4% | 4.3% | 2.7% | 13.4% | 12.2-14.7% |
+| Second model, unconstrained | 0.25 s margin | 2.0% | 1.0% | 1.6% | 4.6% | 3.6-5.7% |
 | Sortformer v2.1 | strict | 9.6% | 2.1% | 1.6% | 13.3% | 11.7-15.8% |
 | Sortformer v2.1 | 0.25 s margin | 3.1% | 0.4% | 1.6% | 5.1% | 3.2-7.9% |
 | Nemotron 3 Diarization | strict | 8.4% | 1.2% | 0.1% | 9.7% | 8.9-10.6% |
@@ -86,6 +86,7 @@ uv run benchmark.py
 uv run benchmark.py --model model
 uv run benchmark.py --model model-nemotron
 uv run benchmark.py --model model-nemotron --unconstrained
+uv run compare.py results/model-nemotron results/model-nemotron-unconstrained
 ```
  
 For a single dialogue, `uv run der.py DVA13U`.
@@ -138,7 +139,7 @@ The labeling scripts skip files that already have labels, so use an empty `data/
 
 ## Clustering
 
-`tune.py` compares clustering settings on the 82 validation videos and one mix of each of the 47 that have one, scored against the Nemotron labels. IFADV plays no part in it. It needs the wav files, labels and mixes from the training steps.
+`tune.py` compares clustering settings on the 82 validation videos and one mix of each of the 47 that have one, scored against the Nemotron labels. IFADV plays no part in it. It needs the wav files, labels and mixes from the training steps. It also scores perfect clustering, to show how much there is left to gain.
 
 ```bash
 uv run tune.py
